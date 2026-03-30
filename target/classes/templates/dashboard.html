@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ML4YOU</title>
+
+    <style>
+        body {
+            margin:0;
+            font-family:'Segoe UI';
+            background: linear-gradient(135deg,#0f172a,#1e293b);
+            color:white;
+        }
+
+        .container { display:flex; height:100vh; }
+
+        .sidebar {
+            width:260px;
+            background:rgba(255,255,255,0.05);
+            backdrop-filter:blur(10px);
+            padding:20px;
+        }
+
+        .history-card {
+            background:rgba(255,255,255,0.1);
+            padding:10px;
+            margin-bottom:10px;
+            border-radius:10px;
+            cursor:pointer;
+        }
+
+        .main { flex:1; padding:30px; }
+
+        select, button, input {
+            padding:10px;
+            margin:10px;
+            border-radius:10px;
+            border:none;
+        }
+
+        button {
+            background:#6366f1;
+            color:white;
+            cursor:pointer;
+        }
+
+        .progress {
+            width:300px;
+            height:10px;
+            background:#1f2937;
+            border-radius:10px;
+        }
+
+        .progress-bar {
+            height:100%;
+            width:0%;
+            background:#22c55e;
+            border-radius:10px;
+        }
+
+        img {
+            width:280px;
+            margin:10px;
+            border-radius:10px;
+        }
+
+        .grid { display:flex; flex-wrap:wrap; }
+
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <h2>📊 History</h2>
+        <div id="history"></div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+
+        <h1>🚀 ML4YOU</h1>
+
+        <select id="dataset" onchange="updateUI()">
+            <option>Iris 🌸</option>
+            <option>Diabetes 💊</option>
+            <option>Wine 🍷</option>
+            <option>Breast Cancer 🧬</option>
+            <option>Housing 🏠</option>
+        </select>
+
+        <div><b>Learning Type:</b> <span id="learningType"></span></div>
+
+        <select id="algorithm"></select>
+
+        <input type="file" id="file">
+
+        <!-- VISUALS -->
+        <div id="visuals"></div>
+
+        <button onclick="train()">Train Model</button>
+
+        <div class="progress">
+            <div class="progress-bar" id="progress"></div>
+        </div>
+
+        <div id="metrics"></div>
+        <div class="grid" id="images"></div>
+
+    </div>
+</div>
+
+<script>
+
+    const API = "http://localhost:9092/api";
+
+    // ================= CONFIG =================
+    const CONFIG = {
+        "Iris":{
+            type:"Supervised",
+            models:["Logistic Regression","Decision Tree","Random Forest"],
+            visuals:["confusion_matrix","feature_importance","correlation","distribution"]
+        },
+        "Diabetes":{
+            type:"Supervised",
+            models:["Linear Regression"],
+            visuals:["regression_plot","correlation","distribution"]
+        },
+        "Wine":{
+            type:"Supervised",
+            models:["Random Forest","Decision Tree"],
+            visuals:["confusion_matrix","feature_importance","correlation"]
+        },
+        "Breast":{
+            type:"Supervised",
+            models:["Logistic Regression","Random Forest"],
+            visuals:["confusion_matrix","feature_importance"]
+        },
+        "Housing":{
+            type:"Supervised",
+            models:["Linear Regression"],
+            visuals:["regression_plot"]
+        }
+    };
+
+    // ================= UPDATE UI =================
+    function updateUI(){
+
+        let raw = document.getElementById("dataset").value;
+        let dataset = raw.split(" ")[0];
+
+        // 🔥 FIX: handle "Breast Cancer"
+        if(raw.includes("Breast")) dataset = "Breast";
+
+        let config = CONFIG[dataset];
+
+        if(!config){
+            document.getElementById("learningType").innerText = "Unknown";
+            return;
+        }
+
+        document.getElementById("learningType").innerText = config.type;
+
+        // Models
+        let modelSelect = document.getElementById("algorithm");
+        modelSelect.innerHTML = "";
+        config.models.forEach(m=>{
+            let opt = document.createElement("option");
+            opt.text = m;
+            modelSelect.add(opt);
+        });
+
+        // Visuals
+        let v = document.getElementById("visuals");
+        v.innerHTML = "";
+        config.visuals.forEach(vis=>{
+            v.innerHTML += `
+                <label>
+                    <input type="checkbox" value="${vis}" checked> ${vis}
+                </label>
+            `;
+        });
+    }
+
+    updateUI();
+
+    // ================= FILE =================
+    function fileToBase64(file){
+        return new Promise(resolve=>{
+            let reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = ()=> resolve(reader.result.split(",")[1]);
+        });
+    }
+
+    // ================= TRAIN =================
+    async function train(){
+
+        let progress = document.getElementById("progress");
+        progress.style.width = "10%";
+
+        let file = document.getElementById("file").files[0];
+        let base64 = file ? await fileToBase64(file) : null;
+
+        progress.style.width = "40%";
+
+        let visuals = [...document.querySelectorAll("#visuals input:checked")]
+            .map(x=>x.value);
+
+        let datasetRaw = document.getElementById("dataset").value;
+        let dataset = datasetRaw.split(" ")[0];
+
+        if(datasetRaw.includes("Breast")) dataset = "Breast Cancer";
+
+        let response = await fetch(API + "/train", {
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({
+                datasetName: dataset,
+                algorithm: document.getElementById("algorithm").value,
+                customDataset: base64,
+                visualizations: visuals
+            })
+        });
+
+        progress.style.width = "70%";
+
+        if(!response.ok){
+            let err = await response.text();
+            document.getElementById("metrics").innerHTML = "❌ " + err;
+            progress.style.width = "0%";
+            return;
+        }
+
+        let data = await response.json();
+
+        progress.style.width = "100%";
+
+        render(data);
+        loadHistory();
+    }
+
+    // ================= RENDER =================
+    function render(data){
+
+        let metricsDiv = document.getElementById("metrics");
+        let imagesDiv = document.getElementById("images");
+
+        metricsDiv.innerHTML = "";
+        imagesDiv.innerHTML = "";
+
+        if(!data){
+            metricsDiv.innerHTML = "⚠️ No response.";
+            return;
+        }
+
+        if(data.accuracy != null){
+            metricsDiv.innerHTML += `✅ Accuracy: ${data.accuracy}<br>`;
+            metricsDiv.innerHTML += `📉 Loss: ${data.loss}<br>`;
+        }
+
+        if(data.rmse != null){
+            metricsDiv.innerHTML += `📊 RMSE: ${data.rmse}<br>`;
+            metricsDiv.innerHTML += `📈 R2: ${data.r2}<br>`;
+        }
+
+        const imageFields = [
+            "confusionMatrixUrl",
+            "featureImportanceUrl",
+            "correlationUrl",
+            "distributionUrl",
+            "regressionPlotUrl",
+            "pcaUrl",
+            "kmeansUrl",
+            "rlGraphUrl"
+        ];
+
+        let found = false;
+
+        imageFields.forEach(field=>{
+            if(data[field]){
+                let img = document.createElement("img");
+                img.src = data[field];
+                img.onerror = ()=> img.style.display="none";
+                imagesDiv.appendChild(img);
+                found = true;
+            }
+        });
+
+        if(!found){
+            imagesDiv.innerHTML = "⚠️ No visualizations generated.";
+        }
+    }
+
+    // ================= HISTORY =================
+    function loadHistory(){
+
+        fetch(API + "/history")
+        .then(res=>res.json())
+        .then(data=>{
+
+            let div = document.getElementById("history");
+            div.innerHTML = "";
+
+            if(!data || data.length === 0){
+                div.innerHTML = "No history yet";
+                return;
+            }
+
+            data.forEach(item=>{
+
+                let card = document.createElement("div");
+                card.className = "history-card";
+
+                let metricText = "";
+                if(item.accuracy != null){
+                    metricText = `Acc: ${item.accuracy.toFixed(2)}`;
+                }
+                if(item.rmse != null){
+                    metricText = `RMSE: ${item.rmse.toFixed(2)}`;
+                }
+
+                let preview =
+                    item.confusionMatrixUrl ||
+                    item.regressionPlotUrl ||
+                    item.correlationUrl ||
+                    item.kmeansUrl ||
+                    item.pcaUrl ||
+                    item.rlGraphUrl ||
+                    "";
+
+                card.innerHTML = `
+                    <div>
+                        <b>${item.datasetName}</b><br>
+                        <small>${item.algorithm}</small><br>
+                        <small>${metricText}</small>
+                    </div>
+                    ${preview ? `<img src="${preview}" style="width:100%;margin-top:5px;">` : ""}
+                `;
+
+                card.onclick = ()=>render(item);
+
+                div.appendChild(card);
+            });
+        });
+    }
+
+    loadHistory();
+
+</script>
+
+</body>
+</html>
