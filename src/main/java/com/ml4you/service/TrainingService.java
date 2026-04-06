@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -18,72 +17,59 @@ import java.util.Map;
 public class TrainingService {
 
     private final ModelTrainingRepository repo;
+    private final RestTemplate restTemplate = new RestTemplate();
 
-    private final String COLAB_URL = "https://danyell-prosodemic-nonpolemically.ngrok-free.dev/train";
+    // Ensure this matches your active Ngrok URL
+    private final String COLAB_URL = "https://kacey-dacolleta-evelin.ngrok-free.dev";
 
-    public ModelTraining train(ModelTraining request) {
+    public List<Map<String, String>> analyzeCsv(String base64) {
+        Map<String, String> body = Map.of("customDataset", base64);
+        try {
+            Map<String, Object> response = restTemplate.postForObject(COLAB_URL + "/analyze-csv", body, Map.class);
+            return (List<Map<String, String>>) response.get("columns");
+        } catch (Exception e) {
+            throw new RuntimeException("Colab Analysis Failed. Verify Python script and Ngrok URL.");
+        }
+    }
 
-        RestTemplate restTemplate = new RestTemplate();
-
-        Map<String, Object> body = new HashMap<>();
-        body.put("datasetName", request.getDatasetName());
-        body.put("algorithm", request.getAlgorithm());
-        body.put("customDataset", request.getCustomDataset());
-
-        body.put("visualizations", List.of(
-                "confusion_matrix",
-                "feature_importance",
-                "correlation",
-                "distribution",
-                "regression_plot"
+    public ModelTraining train(Map<String, Object> payload) {
+        payload.putIfAbsent("visualizations", List.of(
+                "confusion_matrix", "feature_importance", "correlation", "distribution", "regression_plot"
         ));
 
-        ResponseEntity<Map> response =
-                restTemplate.postForEntity(COLAB_URL, body, Map.class);
-
+        ResponseEntity<Map> response = restTemplate.postForEntity(COLAB_URL + "/train", payload, Map.class);
         Map<String, Object> result = response.getBody();
 
-        System.out.println("🔥 COLAB RESPONSE: " + result);
+        if (result == null) throw new RuntimeException("Colab returned empty response.");
 
-        if (result == null) {
-            throw new RuntimeException("Colab returned null response");
+        ModelTraining mt = new ModelTraining();
+        mt.setDatasetName((String) payload.get("datasetName"));
+        mt.setAlgorithm((String) payload.get("algorithm"));
+
+        // Safely parse metrics
+        mt.setAccuracy(parseDouble(result.get("accuracy")));
+        mt.setLoss(parseDouble(result.get("loss")));
+        mt.setRmse(parseDouble(result.get("rmse")));
+        mt.setR2(parseDouble(result.get("r2")));
+
+        // Map Visual URLs
+        mt.setConfusionMatrixUrl((String) result.get("confusionMatrixUrl"));
+        mt.setFeatureImportanceUrl((String) result.get("featureImportanceUrl"));
+        mt.setCorrelationUrl((String) result.get("correlationUrl"));
+        mt.setDistributionUrl((String) result.get("distributionUrl"));
+        mt.setRegressionPlotUrl((String) result.get("regressionPlotUrl"));
+        mt.setKmeansUrl((String) result.get("kmeansUrl"));
+        mt.setPcaUrl((String) result.get("pcaUrl"));
+
+        mt.setTrainedAt(LocalDateTime.now());
+        return repo.save(mt);
+    }
+
+    private Double parseDouble(Object val) {
+        if (val == null || val.toString().equalsIgnoreCase("NaN") || val.toString().equalsIgnoreCase("null")) {
+            return null;
         }
-
-        // ================= SAFE METRICS =================
-        request.setAccuracy(parseDouble(result.get("accuracy")));
-        request.setLoss(parseDouble(result.get("loss")));
-        request.setRmse(parseDouble(result.get("rmse")));
-        request.setR2(parseDouble(result.get("r2")));
-
-        // ================= VISUALS =================
-        Object metricsObj = result.get("metrics");
-
-        // ================= VISUALS (FIXED) =================
-        request.setConfusionMatrixUrl(cleanUrl((String) result.get("confusionMatrixUrl")));
-        request.setFeatureImportanceUrl(cleanUrl((String) result.get("featureImportanceUrl")));
-        request.setCorrelationUrl(cleanUrl((String) result.get("correlationUrl")));
-        request.setDistributionUrl(cleanUrl((String) result.get("distributionUrl")));
-
-        request.setRegressionPlotUrl(cleanUrl((String) result.get("regressionPlotUrl")));
-        request.setPcaUrl(cleanUrl((String) result.get("pcaUrl")));
-        request.setKmeansUrl(cleanUrl((String) result.get("kmeansUrl")));
-        request.setRlGraphUrl(cleanUrl((String) result.get("rlGraphUrl")));
-
-        request.setTrainedAt(LocalDateTime.now());
-
-        return repo.save(request);
-    }
-
-    // ================= SAFE PARSER =================
-    private Double parseDouble(Object value) {
-        if (value == null) return null;
-        return Double.parseDouble(value.toString());
-    }
-
-    // ================= CLEAN URL =================
-    private String cleanUrl(String url) {
-        if (url == null) return null;
-        return url.replace("\"", "").trim();
+        return Double.parseDouble(val.toString());
     }
 
     public List<ModelTraining> history() {

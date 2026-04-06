@@ -1,355 +1,276 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>ML4YOU</title>
-
+    <meta charset="UTF-8">
+    <title>ML4YOU | Neural Pipeline</title>
     <style>
-        body {
-            margin:0;
-            font-family:'Segoe UI';
-            background: linear-gradient(135deg,#0f172a,#1e293b);
-            color:white;
-        }
+        :root { --accent: #6366f1; --bg: #0f172a; --card: #1e293b; --success: #22c55e; --warning: #fbbf24; }
+        body { margin:0; font-family: 'Segoe UI', sans-serif; background: var(--bg); color:white; display:flex; height:100vh; overflow:hidden; }
 
-        .container { display:flex; height:100vh; }
+        /* Sidebar */
+        .sidebar { width:320px; background: rgba(255,255,255,0.03); border-right: 1px solid #334155; padding:20px; overflow-y:auto; display: flex; flex-direction: column; }
+        .history-card { background: var(--card); padding:15px; border-radius:12px; margin-bottom:12px; cursor:pointer; transition: 0.3s; border: 1px solid transparent; }
+        .history-card:hover { border-color: var(--accent); transform: translateX(5px); }
 
-        .sidebar {
-            width:260px;
-            background:rgba(255,255,255,0.05);
-            backdrop-filter:blur(10px);
-            padding:20px;
-        }
+        /* Main Content */
+        .main { flex:1; padding:40px; overflow-y:auto; }
+        .workflow-box { background: var(--card); padding:25px; border-radius:15px; margin-bottom:25px; border: 1px solid #334155; }
+        .btn-group { display: flex; gap: 10px; margin-bottom: 20px; }
 
-        .history-card {
-            background:rgba(255,255,255,0.1);
-            padding:10px;
-            margin-bottom:10px;
-            border-radius:10px;
-            cursor:pointer;
-        }
+        button { background: var(--accent); color:white; border:none; padding:12px 24px; border-radius:8px; cursor:pointer; font-weight:600; transition: 0.2s; }
+        button.outline { background: transparent; border: 1px solid var(--accent); }
+        button.download-btn { background: var(--success); width: 100%; margin-top: 10px; padding: 10px; font-size: 0.9em; font-weight: bold; border-radius: 8px; }
+        button.download-btn:hover { background: #16a34a; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
 
-        .main { flex:1; padding:30px; }
+        select, input { background: #0f172a; color:white; border:1px solid #475569; padding:12px; border-radius:8px; margin: 5px 0; width: 100%; box-sizing: border-box; }
 
-        select, button, input {
-            padding:10px;
-            margin:10px;
-            border-radius:10px;
-            border:none;
-        }
+        .hidden { display: none; }
+        .loading-text { color: var(--warning); font-weight: bold; font-size: 0.9em; margin: 10px 0; }
+        .task-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.8em; margin-bottom: 10px; background: #334155; color: var(--warning); }
 
-        button {
-            background:#6366f1;
-            color:white;
-            cursor:pointer;
-        }
+        /* Results Grid */
+        .img-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 25px; margin-top: 20px; }
+        .img-wrapper { background: white; padding: 12px; border-radius: 12px; display: flex; flex-direction: column; transition: 0.3s; }
+        .img-wrapper:hover { transform: scale(1.02); }
+        .img-wrapper img { width: 100%; border-radius: 6px; }
 
-        .progress {
-            width:300px;
-            height:10px;
-            background:#1f2937;
-            border-radius:10px;
-        }
-
-        .progress-bar {
-            height:100%;
-            width:0%;
-            background:#22c55e;
-            border-radius:10px;
-        }
-
-        img {
-            width:280px;
-            margin:10px;
-            border-radius:10px;
-        }
-
-        .grid { display:flex; flex-wrap:wrap; }
-
+        .metric-card { background: var(--card); padding: 20px; border-radius: 12px; border-left: 4px solid var(--accent); min-width: 220px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
     </style>
 </head>
-
 <body>
 
-<div class="container">
+<div class="sidebar">
+    <h2>📂 Training History</h2>
+    <div id="history-container"></div>
+</div>
 
-    <!-- SIDEBAR -->
-    <div class="sidebar">
-        <h2>📊 History</h2>
-        <div id="history"></div>
-    </div>
+<div class="main">
+    <h1>🚀 ML4YOU Pipeline</h1>
 
-    <!-- MAIN -->
-    <div class="main">
-
-        <h1>🚀 ML4YOU</h1>
-
-        <select id="dataset" onchange="updateUI()">
-            <option>Iris 🌸</option>
-            <option>Diabetes 💊</option>
-            <option>Wine 🍷</option>
-            <option>Breast Cancer 🧬</option>
-            <option>Housing 🏠</option>
-        </select>
-
-        <div><b>Learning Type:</b> <span id="learningType"></span></div>
-
-        <select id="algorithm"></select>
-
-        <input type="file" id="file">
-
-        <!-- VISUALS -->
-        <div id="visuals"></div>
-
-        <button onclick="train()">Train Model</button>
-
-        <div class="progress">
-            <div class="progress-bar" id="progress"></div>
+    <div class="workflow-box">
+        <h3>Step 1: Select Dataset Mode</h3>
+        <div class="btn-group">
+            <button id="btn-pre" onclick="setMode('predefined')">Predefined Datasets</button>
+            <button id="btn-cus" class="outline" onclick="setMode('custom')">Custom CSV Upload</button>
         </div>
 
-        <div id="metrics"></div>
-        <div class="grid" id="images"></div>
+        <div id="section-pre">
+            <label>Choose Dataset:</label>
+            <select id="pre-dataset" onchange="updateModels()">
+                <option value="Iris">Iris (Classification)</option>
+                <option value="Wine">Wine (Classification)</option>
+                <option value="Diabetes">Diabetes (Regression)</option>
+                <option value="Housing">California Housing (Regression)</option>
+            </select>
+        </div>
 
+        <div id="section-cus" class="hidden">
+            <label>Upload CSV File:</label>
+            <input type="file" id="csv-file" accept=".csv" onchange="analyzeCSV()">
+            <div id="analysis-msg" class="loading-text hidden">✨ Analyzing columns...</div>
+            <div id="target-group" class="hidden" style="margin-top:15px;">
+                <div id="task-detector" class="task-badge">Detected Task: Auto</div>
+                <label>Select Target Column (Y):</label>
+                <select id="target-col" onchange="filterModels()"></select>
+            </div>
+        </div>
+    </div>
+
+    <div id="section-algo" class="workflow-box hidden">
+        <h3>Step 2: Training Configuration</h3>
+        <label>Select Algorithm:</label>
+        <select id="algo-select"></select>
+        <button id="train-btn" onclick="runTrain()" style="margin-top:15px; width:100%;">⚡ Run Pipeline</button>
+    </div>
+
+    <div id="train-msg" class="loading-text hidden">⚙️ Training Model... Please wait.</div>
+    <div id="results">
+        <div id="metrics-area" style="display:flex; gap:20px; margin-bottom:20px; flex-wrap: wrap;"></div>
+        <div id="images-area" class="img-grid"></div>
     </div>
 </div>
 
 <script>
-
     const API = "http://localhost:9092/api";
+    let mode = 'predefined';
+    let base64Csv = null;
+    let columnMetadata = [];
 
-    // ================= CONFIG =================
-    const CONFIG = {
-        "Iris":{
-            type:"Supervised",
-            models:["Logistic Regression","Decision Tree","Random Forest"],
-            visuals:["confusion_matrix","feature_importance","correlation","distribution"]
-        },
-        "Diabetes":{
-            type:"Supervised",
-            models:["Linear Regression"],
-            visuals:["regression_plot","correlation","distribution"]
-        },
-        "Wine":{
-            type:"Supervised",
-            models:["Random Forest","Decision Tree"],
-            visuals:["confusion_matrix","feature_importance","correlation"]
-        },
-        "Breast":{
-            type:"Supervised",
-            models:["Logistic Regression","Random Forest"],
-            visuals:["confusion_matrix","feature_importance"]
-        },
-        "Housing":{
-            type:"Supervised",
-            models:["Linear Regression"],
-            visuals:["regression_plot"]
-        }
+    const MODEL_MAP = {
+        "classification": ["Logistic Regression", "Random Forest Classifier", "Decision Tree", "SVM", "Naive Bayes"],
+        "regression": ["Linear Regression", "Random Forest Regressor", "Gradient Boosting", "Decision Tree Regressor"]
     };
 
-    // ================= UPDATE UI =================
-    function updateUI(){
-
-        let raw = document.getElementById("dataset").value;
-        let dataset = raw.split(" ")[0];
-
-        // 🔥 FIX: handle "Breast Cancer"
-        if(raw.includes("Breast")) dataset = "Breast";
-
-        let config = CONFIG[dataset];
-
-        if(!config){
-            document.getElementById("learningType").innerText = "Unknown";
-            return;
-        }
-
-        document.getElementById("learningType").innerText = config.type;
-
-        // Models
-        let modelSelect = document.getElementById("algorithm");
-        modelSelect.innerHTML = "";
-        config.models.forEach(m=>{
-            let opt = document.createElement("option");
-            opt.text = m;
-            modelSelect.add(opt);
-        });
-
-        // Visuals
-        let v = document.getElementById("visuals");
-        v.innerHTML = "";
-        config.visuals.forEach(vis=>{
-            v.innerHTML += `
-                <label>
-                    <input type="checkbox" value="${vis}" checked> ${vis}
-                </label>
-            `;
-        });
+    function clearResults() {
+        document.getElementById('metrics-area').innerHTML = "";
+        document.getElementById('images-area').innerHTML = "";
+        document.getElementById('train-msg').classList.add('hidden');
     }
 
-    updateUI();
-
-    // ================= FILE =================
-    function fileToBase64(file){
-        return new Promise(resolve=>{
-            let reader = new FileReader();
-            reader.readAsDataURL(file);
-            reader.onload = ()=> resolve(reader.result.split(",")[1]);
-        });
+    function setMode(m) {
+        mode = m;
+        clearResults();
+        document.getElementById('section-pre').classList.toggle('hidden', m !== 'predefined');
+        document.getElementById('section-cus').classList.toggle('hidden', m !== 'custom');
+        document.getElementById('btn-pre').classList.toggle('outline', m !== 'predefined');
+        document.getElementById('btn-cus').classList.toggle('outline', m !== 'custom');
+        document.getElementById('section-algo').classList.add('hidden');
+        document.getElementById('target-group').classList.add('hidden');
+        if(m === 'predefined') updateModels();
     }
 
-    // ================= TRAIN =================
-    async function train(){
+    async function analyzeCSV() {
+        const file = document.getElementById('csv-file').files[0];
+        if(!file) return;
+        const msg = document.getElementById('analysis-msg');
+        msg.classList.remove('hidden');
+        clearResults();
 
-        let progress = document.getElementById("progress");
-        progress.style.width = "10%";
-
-        let file = document.getElementById("file").files[0];
-        let base64 = file ? await fileToBase64(file) : null;
-
-        progress.style.width = "40%";
-
-        let visuals = [...document.querySelectorAll("#visuals input:checked")]
-            .map(x=>x.value);
-
-        let datasetRaw = document.getElementById("dataset").value;
-        let dataset = datasetRaw.split(" ")[0];
-
-        if(datasetRaw.includes("Breast")) dataset = "Breast Cancer";
-
-        let response = await fetch(API + "/train", {
-            method:"POST",
-            headers:{"Content-Type":"application/json"},
-            body:JSON.stringify({
-                datasetName: dataset,
-                algorithm: document.getElementById("algorithm").value,
-                customDataset: base64,
-                visualizations: visuals
-            })
-        });
-
-        progress.style.width = "70%";
-
-        if(!response.ok){
-            let err = await response.text();
-            document.getElementById("metrics").innerHTML = "❌ " + err;
-            progress.style.width = "0%";
-            return;
-        }
-
-        let data = await response.json();
-
-        progress.style.width = "100%";
-
-        render(data);
-        loadHistory();
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = async () => {
+            base64Csv = reader.result.split(',')[1];
+            try {
+                const res = await fetch(`${API}/analyze`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ base64: base64Csv })
+                });
+                columnMetadata = await res.json();
+                document.getElementById('target-col').innerHTML = columnMetadata.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+                document.getElementById('target-group').classList.remove('hidden');
+                msg.classList.add('hidden');
+                filterModels();
+            } catch (err) { alert("Analysis failed."); msg.classList.add('hidden'); }
+        };
     }
 
-    // ================= RENDER =================
-    function render(data){
-
-        let metricsDiv = document.getElementById("metrics");
-        let imagesDiv = document.getElementById("images");
-
-        metricsDiv.innerHTML = "";
-        imagesDiv.innerHTML = "";
-
-        if(!data){
-            metricsDiv.innerHTML = "⚠️ No response.";
-            return;
-        }
-
-        if(data.accuracy != null){
-            metricsDiv.innerHTML += `✅ Accuracy: ${data.accuracy}<br>`;
-            metricsDiv.innerHTML += `📉 Loss: ${data.loss}<br>`;
-        }
-
-        if(data.rmse != null){
-            metricsDiv.innerHTML += `📊 RMSE: ${data.rmse}<br>`;
-            metricsDiv.innerHTML += `📈 R2: ${data.r2}<br>`;
-        }
-
-        const imageFields = [
-            "confusionMatrixUrl",
-            "featureImportanceUrl",
-            "correlationUrl",
-            "distributionUrl",
-            "regressionPlotUrl",
-            "pcaUrl",
-            "kmeansUrl",
-            "rlGraphUrl"
-        ];
-
-        let found = false;
-
-        imageFields.forEach(field=>{
-            if(data[field]){
-                let img = document.createElement("img");
-                img.src = data[field];
-                img.onerror = ()=> img.style.display="none";
-                imagesDiv.appendChild(img);
-                found = true;
-            }
-        });
-
-        if(!found){
-            imagesDiv.innerHTML = "⚠️ No visualizations generated.";
+    function filterModels() {
+        const val = document.getElementById('target-col').value;
+        const info = columnMetadata.find(c => c.name === val);
+        if (info) {
+            const task = info.task.toLowerCase();
+            document.getElementById('task-detector').innerText = `Detected Task: ${task.toUpperCase()}`;
+            populateAlgos(MODEL_MAP[task]);
+            document.getElementById('section-algo').classList.remove('hidden');
         }
     }
 
-    // ================= HISTORY =================
-    function loadHistory(){
+    function updateModels() {
+        const d = document.getElementById('pre-dataset').value;
+        const task = (d === 'Iris' || d === 'Wine') ? 'classification' : 'regression';
+        populateAlgos(MODEL_MAP[task]);
+        document.getElementById('section-algo').classList.remove('hidden');
+    }
 
-        fetch(API + "/history")
-        .then(res=>res.json())
-        .then(data=>{
+    function populateAlgos(list) {
+        document.getElementById('algo-select').innerHTML = list.map(a => `<option value="${a}">${a}</option>`).join('');
+    }
 
-            let div = document.getElementById("history");
-            div.innerHTML = "";
+    async function runTrain() {
+        const btn = document.getElementById('train-btn');
+        const msg = document.getElementById('train-msg');
+        btn.disabled = true;
+        msg.classList.remove('hidden');
 
-            if(!data || data.length === 0){
-                div.innerHTML = "No history yet";
-                return;
-            }
+        const payload = {
+            datasetName: mode === 'predefined' ? document.getElementById('pre-dataset').value : "Custom_File",
+            algorithm: document.getElementById('algo-select').value,
+            customDataset: base64Csv,
+            targetColumn: mode === 'custom' ? document.getElementById('target-col').value : null
+        };
 
-            data.forEach(item=>{
-
-                let card = document.createElement("div");
-                card.className = "history-card";
-
-                let metricText = "";
-                if(item.accuracy != null){
-                    metricText = `Acc: ${item.accuracy.toFixed(2)}`;
-                }
-                if(item.rmse != null){
-                    metricText = `RMSE: ${item.rmse.toFixed(2)}`;
-                }
-
-                let preview =
-                    item.confusionMatrixUrl ||
-                    item.regressionPlotUrl ||
-                    item.correlationUrl ||
-                    item.kmeansUrl ||
-                    item.pcaUrl ||
-                    item.rlGraphUrl ||
-                    "";
-
-                card.innerHTML = `
-                    <div>
-                        <b>${item.datasetName}</b><br>
-                        <small>${item.algorithm}</small><br>
-                        <small>${metricText}</small>
-                    </div>
-                    ${preview ? `<img src="${preview}" style="width:100%;margin-top:5px;">` : ""}
-                `;
-
-                card.onclick = ()=>render(item);
-
-                div.appendChild(card);
+        try {
+            const res = await fetch(`${API}/train`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
             });
+            displayResults(await res.json());
+            fetchHistory();
+        } catch (e) { alert("Training failed."); }
+        finally { btn.disabled = false; msg.classList.add('hidden'); }
+    }
+
+    function displayResults(data) {
+        const mArea = document.getElementById('metrics-area');
+        const iArea = document.getElementById('images-area');
+        mArea.innerHTML = ""; iArea.innerHTML = "";
+
+        if(data.accuracy != null) {
+            mArea.innerHTML += `<div class="metric-card"><small>Accuracy</small><div style="font-size: 1.6em; color: var(--success); font-weight: bold;">${(data.accuracy*100).toFixed(2)}%</div></div>`;
+        }
+        if(data.rmse != null) {
+            mArea.innerHTML += `<div class="metric-card"><small>RMSE</small><div style="font-size: 1.6em; font-weight: bold;">${data.rmse.toFixed(4)}</div></div>`;
+        }
+
+        const keys = ['confusionMatrixUrl', 'correlationUrl', 'distributionUrl', 'regressionPlotUrl', 'featureImportanceUrl', 'kmeansUrl', 'pcaUrl'];
+        keys.forEach(k => {
+            if(data[k]) {
+                const wrapper = document.createElement('div');
+                wrapper.className = "img-wrapper";
+
+                const img = document.createElement('img');
+                img.src = data[k];
+
+                const dlBtn = document.createElement('button');
+                dlBtn.className = "download-btn";
+                dlBtn.innerHTML = "📥 Download Chart";
+                dlBtn.onclick = () => downloadImage(data[k], `${k}_${Date.now()}.png`);
+
+                wrapper.appendChild(img);
+                wrapper.appendChild(dlBtn);
+                iArea.appendChild(wrapper);
+            }
         });
     }
 
-    loadHistory();
+    // Actual image downloader helper
+    async function downloadImage(url, filename) {
+    try {
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: {
+                // 🔥 THIS LINE BYPASSES THE NGROK WARNING PAGE
+                "ngrok-skip-browser-warning": "69420"
+            }
+        });
 
+        if (!response.ok) throw new Error("Server restricted access");
+
+        const blob = await response.blob();
+        const blobUrl = window.URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+
+        // Cleanup
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(blobUrl);
+    } catch (err) {
+        console.error(err);
+        alert("Download restricted! Please visit your ngrok URL once in a new tab and click 'Visit Site'.");
+    }
+}
+
+    async function fetchHistory() {
+        try {
+            const res = await fetch(`${API}/history`);
+            const data = await res.json();
+            document.getElementById('history-container').innerHTML = data.map(item => `
+                <div class="history-card" onclick='displayResults(${JSON.stringify(item)})'>
+                    <b>${item.datasetName}</b><br><small>${item.algorithm}</small>
+                </div>
+            `).join('');
+        } catch(e){}
+    }
+
+    updateModels();
+    fetchHistory();
 </script>
-
 </body>
 </html>

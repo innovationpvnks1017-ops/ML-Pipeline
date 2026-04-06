@@ -11,23 +11,19 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
-@CrossOrigin
+@CrossOrigin(origins = "*")
 public class TrainingController {
 
     private final TrainingService service;
 
+    @PostMapping("/analyze")
+    public List<Map<String, String>> analyze(@RequestBody Map<String, String> request) {
+        return service.analyzeCsv(request.get("base64"));
+    }
+
     @PostMapping("/train")
     public ModelTraining train(@RequestBody Map<String, Object> requestMap) {
-
-        ModelTraining request = new ModelTraining();
-
-        request.setDatasetName((String) requestMap.get("datasetName"));
-        request.setAlgorithm((String) requestMap.get("algorithm"));
-
-        // 🔥 CUSTOM DATASET (BASE64)
-        request.setCustomDataset((String) requestMap.get("customDataset"));
-
-        return service.train(request);
+        return service.train(requestMap);
     }
 
     @GetMapping("/history")
