@@ -23,11 +23,17 @@ public class TrainingController {
 
     @PostMapping("/train")
     public ModelTraining train(@RequestBody Map<String, Object> requestMap) {
-        return service.train(requestMap);
+        // 🔥 Extract email from the payload sent by the frontend
+        String userEmail = (String) requestMap.get("userEmail");
+        return service.train(requestMap, userEmail);
     }
 
     @GetMapping("/history")
-    public List<ModelTraining> history() {
-        return service.history();
+    public List<ModelTraining> history(@RequestParam String email, @RequestParam String role) {
+        // 🔥 Logic: If role is ADMIN, return everything. Otherwise, filter by email.
+        if ("ADMIN".equalsIgnoreCase(role)) {
+            return service.getAllHistory();
+        }
+        return service.getUserHistory(email);
     }
 }

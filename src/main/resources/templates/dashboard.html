@@ -7,54 +7,87 @@
         :root { --accent: #6366f1; --bg: #0f172a; --card: #1e293b; --success: #22c55e; --warning: #fbbf24; }
         body { margin:0; font-family: 'Segoe UI', sans-serif; background: var(--bg); color:white; display:flex; height:100vh; overflow:hidden; }
 
+        /* --- ✨ AESTHETIC TOP NAV --- */
+        .top-nav {
+            position: fixed; top: 0; left: 320px; right: 0; height: 70px;
+            background: rgba(30, 41, 59, 0.8); backdrop-filter: blur(12px);
+            display: flex; align-items: center; justify-content: flex-end;
+            padding: 0 40px; border-bottom: 1px solid rgba(255,255,255,0.1); z-index: 100;
+        }
+        .user-profile {
+            display: flex; align-items: center; gap: 12px; margin-right: auto;
+            background: rgba(255,255,255,0.05); padding: 8px 16px; border-radius: 50px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .user-avatar {
+            width: 32px; height: 32px; background: var(--accent); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.8em;
+        }
+        .user-info { display: flex; flex-direction: column; }
+        .user-email { font-size: 0.85em; font-weight: 600; color: #f1f5f9; }
+        .user-role-badge { font-size: 0.7em; text-transform: uppercase; color: var(--accent); font-weight: 800; letter-spacing: 0.5px; }
+
+        .nav-link { color: #94a3b8; text-decoration: none; margin-left: 20px; font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 0.9em; }
+        .nav-link:hover { color: white; }
+        .admin-link { color: #fbbf24 !important; border: 1px solid rgba(251, 191, 36, 0.4); padding: 6px 15px; border-radius: 8px; }
+        .admin-link:hover { background: rgba(251, 191, 36, 0.1); }
+
         /* Sidebar */
         .sidebar { width:320px; background: rgba(255,255,255,0.03); border-right: 1px solid #334155; padding:20px; overflow-y:auto; display: flex; flex-direction: column; }
         .history-card { background: var(--card); padding:15px; border-radius:12px; margin-bottom:12px; cursor:pointer; transition: 0.3s; border: 1px solid transparent; }
         .history-card:hover { border-color: var(--accent); transform: translateX(5px); }
 
         /* Main Content */
-        .main { flex:1; padding:40px; overflow-y:auto; }
+        .main { flex:1; padding: 100px 40px 40px 40px; overflow-y:auto; }
         .workflow-box { background: var(--card); padding:25px; border-radius:15px; margin-bottom:25px; border: 1px solid #334155; }
         .btn-group { display: flex; gap: 10px; margin-bottom: 20px; }
 
         button { background: var(--accent); color:white; border:none; padding:12px 24px; border-radius:8px; cursor:pointer; font-weight:600; transition: 0.2s; }
         button.outline { background: transparent; border: 1px solid var(--accent); }
-        button.download-btn { background: var(--success); width: 100%; margin-top: 10px; padding: 10px; font-size: 0.9em; font-weight: bold; border-radius: 8px; }
-        button.download-btn:hover { background: #16a34a; }
+        button.download-btn { background: var(--success); width: 100%; margin-top: 10px; padding: 10px; font-size: 0.9em; font-weight: bold; border-radius: 8px; border:none; color:white; }
         button:disabled { opacity: 0.5; cursor: not-allowed; }
 
-        select, input { background: #0f172a; color:white; border:1px solid #475569; padding:12px; border-radius:8px; margin: 5px 0; width: 100%; box-sizing: border-box; }
-
-        .hidden { display: none; }
+        select, input { background: #0f172a; color:white; border:1px solid #475569; padding:12px; border-radius:8px; margin: 5px 0; width: 100%; box-sizing: border-box; outline: none; }
+        .hidden { display: none !important; }
         .loading-text { color: var(--warning); font-weight: bold; font-size: 0.9em; margin: 10px 0; }
         .task-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.8em; margin-bottom: 10px; background: #334155; color: var(--warning); }
-
-        /* Results Grid */
-        .img-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 25px; margin-top: 20px; }
-        .img-wrapper { background: white; padding: 12px; border-radius: 12px; display: flex; flex-direction: column; transition: 0.3s; }
-        .img-wrapper:hover { transform: scale(1.02); }
+        .visuals-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+        .visual-option { background: #0f172a; border: 1px solid #475569; padding: 8px; border-radius: 6px; font-size: 0.85em; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        .visual-option input { width: auto; margin: 0; }
+        .img-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 25px; margin-top: 20px; }
+        .img-wrapper { background: white; padding: 12px; border-radius: 12px; display: flex; flex-direction: column; transition: 0.3s; color: #1e293b; }
+        .img-wrapper h4 { margin: 0 0 8px 0; font-size: 0.9em; text-transform: uppercase; color: #64748b; }
         .img-wrapper img { width: 100%; border-radius: 6px; }
-
         .metric-card { background: var(--card); padding: 20px; border-radius: 12px; border-left: 4px solid var(--accent); min-width: 220px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
     </style>
 </head>
 <body>
 
+<div class="top-nav">
+    <div class="user-profile">
+        <div class="user-avatar" id="avatar-initial">U</div>
+        <div class="user-info">
+            <span class="user-email" id="display-email">Loading...</span>
+            <span class="user-role-badge" id="display-role">User</span>
+        </div>
+    </div>
+    <a href="/admin" id="admin-nav-item" class="nav-link admin-link hidden">🛡️ Admin Panel</a>
+    <span class="nav-link" style="color: #f87171" onclick="logout()">🚪 Logout</span>
+</div>
+
 <div class="sidebar">
-    <h2>📂 Training History</h2>
+    <h2 style="margin-top: 0;">📂 Training History</h2>
     <div id="history-container"></div>
 </div>
 
 <div class="main">
     <h1>🚀 ML4YOU Pipeline</h1>
-
     <div class="workflow-box">
         <h3>Step 1: Select Dataset Mode</h3>
         <div class="btn-group">
             <button id="btn-pre" onclick="setMode('predefined')">Predefined Datasets</button>
             <button id="btn-cus" class="outline" onclick="setMode('custom')">Custom CSV Upload</button>
         </div>
-
         <div id="section-pre">
             <label>Choose Dataset:</label>
             <select id="pre-dataset" onchange="updateModels()">
@@ -64,7 +97,6 @@
                 <option value="Housing">California Housing (Regression)</option>
             </select>
         </div>
-
         <div id="section-cus" class="hidden">
             <label>Upload CSV File:</label>
             <input type="file" id="csv-file" accept=".csv" onchange="analyzeCSV()">
@@ -81,7 +113,9 @@
         <h3>Step 2: Training Configuration</h3>
         <label>Select Algorithm:</label>
         <select id="algo-select"></select>
-        <button id="train-btn" onclick="runTrain()" style="margin-top:15px; width:100%;">⚡ Run Pipeline</button>
+        <h4 style="margin: 20px 0 10px 0;">Select Visualizations:</h4>
+        <div id="visuals-selector" class="visuals-grid"></div>
+        <button id="train-btn" onclick="runTrain()" style="margin-top:25px; width:100%;">⚡ Run Pipeline</button>
     </div>
 
     <div id="train-msg" class="loading-text hidden">⚙️ Training Model... Please wait.</div>
@@ -92,22 +126,44 @@
 </div>
 
 <script>
-    const API = "http://localhost:9092/api";
-    let mode = 'predefined';
-    let base64Csv = null;
-    let columnMetadata = [];
+    // --- 1. SESSION MANAGEMENT (IMMEDIATE EXECUTION) ---
+    const rawUser = localStorage.getItem('user');
+    if (!rawUser) window.location.href = "/login";
+    const currentUser = JSON.parse(rawUser);
 
-    const MODEL_MAP = {
-        "classification": ["Logistic Regression", "Random Forest Classifier", "Decision Tree", "SVM", "Naive Bayes"],
-        "regression": ["Linear Regression", "Random Forest Regressor", "Gradient Boosting", "Decision Tree Regressor"]
-    };
+    // Populate Top Bar
+    document.getElementById('display-email').innerText = currentUser.email || "No Email";
+    document.getElementById('display-role').innerText = currentUser.role || "USER";
+    document.getElementById('avatar-initial').innerText = (currentUser.email ? currentUser.email.charAt(0).toUpperCase() : "U");
 
-    function clearResults() {
-        document.getElementById('metrics-area').innerHTML = "";
-        document.getElementById('images-area').innerHTML = "";
-        document.getElementById('train-msg').classList.add('hidden');
+    if (currentUser.role === 'ADMIN') {
+        document.getElementById('admin-nav-item').classList.remove('hidden');
     }
 
+    function logout() { localStorage.clear(); window.location.href = "/login"; }
+
+    // --- 2. GLOBAL STATE ---
+    const API = "http://localhost:9092/api";
+    let mode = 'predefined', base64Csv = null, columnMetadata = [], currentTask = "classification";
+
+    const MODEL_MAP = {
+        "classification": ["Logistic Regression", "Random Forest Classifier", "Decision Tree Classifier", "SVM Classifier", "Gradient Boosting Classifier", "Naive Bayes"],
+        "regression": ["Linear Regression", "Random Forest Regressor", "Gradient Boosting Regressor", "Decision Tree Regressor", "SVR (SVM Regression)"]
+    };
+
+    const VISUALS_MAP = {
+        "common": [
+            { id: "correlation", label: "Correlation Heatmap" },
+            { id: "distribution", label: "Target Distribution" },
+            { id: "feature_importance", label: "Feature Importance" },
+            { id: "pca", label: "PCA Projection" },
+            { id: "kmeans", label: "K-Means Clustering" }
+        ],
+        "classification": [{ id: "confusion_matrix", label: "Confusion Matrix" }],
+        "regression": [{ id: "regression_plot", label: "Actual vs Predicted" }]
+    };
+
+    // --- 3. UI WORKFLOW ---
     function setMode(m) {
         mode = m;
         clearResults();
@@ -116,8 +172,13 @@
         document.getElementById('btn-pre').classList.toggle('outline', m !== 'predefined');
         document.getElementById('btn-cus').classList.toggle('outline', m !== 'custom');
         document.getElementById('section-algo').classList.add('hidden');
-        document.getElementById('target-group').classList.add('hidden');
         if(m === 'predefined') updateModels();
+    }
+
+    function clearResults() {
+        document.getElementById('metrics-area').innerHTML = "";
+        document.getElementById('images-area').innerHTML = "";
+        document.getElementById('train-msg').classList.add('hidden');
     }
 
     async function analyzeCSV() {
@@ -125,7 +186,6 @@
         if(!file) return;
         const msg = document.getElementById('analysis-msg');
         msg.classList.remove('hidden');
-        clearResults();
 
         const reader = new FileReader();
         reader.readAsDataURL(file);
@@ -133,16 +193,21 @@
             base64Csv = reader.result.split(',')[1];
             try {
                 const res = await fetch(`${API}/analyze`, {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ base64: base64Csv })
                 });
-                columnMetadata = await res.json();
+                const data = await res.json();
+                // Handle response wrapping
+                columnMetadata = data.columns || data;
+
                 document.getElementById('target-col').innerHTML = columnMetadata.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
                 document.getElementById('target-group').classList.remove('hidden');
                 msg.classList.add('hidden');
                 filterModels();
-            } catch (err) { alert("Analysis failed."); msg.classList.add('hidden'); }
+            } catch (err) {
+                alert("Analysis failed. Ensure Python server is running.");
+                msg.classList.add('hidden');
+            }
         };
     }
 
@@ -150,35 +215,43 @@
         const val = document.getElementById('target-col').value;
         const info = columnMetadata.find(c => c.name === val);
         if (info) {
-            const task = info.task.toLowerCase();
-            document.getElementById('task-detector').innerText = `Detected Task: ${task.toUpperCase()}`;
-            populateAlgos(MODEL_MAP[task]);
-            document.getElementById('section-algo').classList.remove('hidden');
+            currentTask = info.task.toLowerCase();
+            renderUIForTask(currentTask);
         }
     }
 
     function updateModels() {
         const d = document.getElementById('pre-dataset').value;
-        const task = (d === 'Iris' || d === 'Wine') ? 'classification' : 'regression';
-        populateAlgos(MODEL_MAP[task]);
+        currentTask = (d === 'Iris' || d === 'Wine') ? 'classification' : 'regression';
+        renderUIForTask(currentTask);
+    }
+
+    function renderUIForTask(task) {
+        document.getElementById('task-detector').innerText = `Detected Task: ${task.toUpperCase()}`;
+        document.getElementById('algo-select').innerHTML = MODEL_MAP[task].map(a => `<option value="${a}">${a}</option>`).join('');
+        const list = [...VISUALS_MAP["common"], ...VISUALS_MAP[task]];
+        document.getElementById('visuals-selector').innerHTML = list.map(v => `
+            <label class="visual-option">
+                <input type="checkbox" name="viz" value="${v.id}" checked> ${v.label}
+            </label>
+        `).join('');
         document.getElementById('section-algo').classList.remove('hidden');
     }
 
-    function populateAlgos(list) {
-        document.getElementById('algo-select').innerHTML = list.map(a => `<option value="${a}">${a}</option>`).join('');
-    }
-
+    // --- 4. CORE ENGINE CALLS ---
     async function runTrain() {
         const btn = document.getElementById('train-btn');
         const msg = document.getElementById('train-msg');
-        btn.disabled = true;
-        msg.classList.remove('hidden');
+        btn.disabled = true; msg.classList.remove('hidden');
 
+        const selectedViz = Array.from(document.querySelectorAll('input[name="viz"]:checked')).map(cb => cb.value);
         const payload = {
+            userEmail: currentUser.email,
             datasetName: mode === 'predefined' ? document.getElementById('pre-dataset').value : "Custom_File",
             algorithm: document.getElementById('algo-select').value,
-            customDataset: base64Csv,
-            targetColumn: mode === 'custom' ? document.getElementById('target-col').value : null
+            customDataset: mode === 'custom' ? base64Csv : null,
+            targetColumn: mode === 'custom' ? document.getElementById('target-col').value : null,
+            visualizations: selectedViz
         };
 
         try {
@@ -187,10 +260,16 @@
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify(payload)
             });
-            displayResults(await res.json());
+            const result = await res.json();
+            if (result.error) throw new Error(result.error);
+            displayResults(result);
             fetchHistory();
-        } catch (e) { alert("Training failed."); }
-        finally { btn.disabled = false; msg.classList.add('hidden'); }
+        } catch (e) {
+            alert("Training failed: " + e.message);
+        } finally {
+            btn.disabled = false;
+            msg.classList.add('hidden');
+        }
     }
 
     function displayResults(data) {
@@ -200,75 +279,48 @@
 
         if(data.accuracy != null) {
             mArea.innerHTML += `<div class="metric-card"><small>Accuracy</small><div style="font-size: 1.6em; color: var(--success); font-weight: bold;">${(data.accuracy*100).toFixed(2)}%</div></div>`;
+            mArea.innerHTML += `<div class="metric-card"><small>Loss</small><div style="font-size: 1.6em; color: var(--warning); font-weight: bold;">${(data.loss || 0).toFixed(4)}</div></div>`;
         }
         if(data.rmse != null) {
-            mArea.innerHTML += `<div class="metric-card"><small>RMSE</small><div style="font-size: 1.6em; font-weight: bold;">${data.rmse.toFixed(4)}</div></div>`;
+            mArea.innerHTML += `<div class="metric-card"><small>RMSE</small><div style="font-size: 1.6em; color: #f87171; font-weight: bold;">${data.rmse.toFixed(4)}</div></div>`;
+            mArea.innerHTML += `<div class="metric-card"><small>R² Score</small><div style="font-size: 1.6em; color: var(--success); font-weight: bold;">${(data.r2 || 0).toFixed(4)}</div></div>`;
         }
 
-        const keys = ['confusionMatrixUrl', 'correlationUrl', 'distributionUrl', 'regressionPlotUrl', 'featureImportanceUrl', 'kmeansUrl', 'pcaUrl'];
-        keys.forEach(k => {
-            if(data[k]) {
-                const wrapper = document.createElement('div');
-                wrapper.className = "img-wrapper";
+        const labels = {
+            confusionMatrixUrl: "Confusion Matrix",
+            regressionPlotUrl: "Regression Plot",
+            correlationUrl: "Correlation",
+            distributionUrl: "Distribution",
+            featureImportanceUrl: "Feature Importance",
+            kmeansUrl: "K-Means",
+            pcaUrl: "PCA"
+        };
 
-                const img = document.createElement('img');
-                img.src = data[k];
-
-                const dlBtn = document.createElement('button');
-                dlBtn.className = "download-btn";
-                dlBtn.innerHTML = "📥 Download Chart";
-                dlBtn.onclick = () => downloadImage(data[k], `${k}_${Date.now()}.png`);
-
-                wrapper.appendChild(img);
-                wrapper.appendChild(dlBtn);
-                iArea.appendChild(wrapper);
+        Object.keys(labels).forEach(key => {
+            if(data[key]) {
+                const div = document.createElement('div');
+                div.className = "img-wrapper";
+                div.innerHTML = `<h4>${labels[key]}</h4><img src="${data[key]}">
+                                 <button class="download-btn" onclick="window.open('${data[key]}', '_blank')">📥 Download</button>`;
+                iArea.appendChild(div);
             }
         });
     }
-
-    // Actual image downloader helper
-    async function downloadImage(url, filename) {
-    try {
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: {
-                // 🔥 THIS LINE BYPASSES THE NGROK WARNING PAGE
-                "ngrok-skip-browser-warning": "69420"
-            }
-        });
-
-        if (!response.ok) throw new Error("Server restricted access");
-
-        const blob = await response.blob();
-        const blobUrl = window.URL.createObjectURL(blob);
-
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-
-        // Cleanup
-        document.body.removeChild(link);
-        window.URL.revokeObjectURL(blobUrl);
-    } catch (err) {
-        console.error(err);
-        alert("Download restricted! Please visit your ngrok URL once in a new tab and click 'Visit Site'.");
-    }
-}
 
     async function fetchHistory() {
         try {
-            const res = await fetch(`${API}/history`);
+            const res = await fetch(`${API}/history?email=${currentUser.email}&role=${currentUser.role}`);
             const data = await res.json();
             document.getElementById('history-container').innerHTML = data.map(item => `
                 <div class="history-card" onclick='displayResults(${JSON.stringify(item)})'>
-                    <b>${item.datasetName}</b><br><small>${item.algorithm}</small>
+                    <b>${item.datasetName}</b><br>
+                    <small>${item.algorithm} ${currentUser.role === 'ADMIN' ? '(' + (item.userEmail || 'System') + ')' : ''}</small>
                 </div>
             `).join('');
-        } catch(e){}
+        } catch(e){ console.error("History fetch error:", e); }
     }
 
+    // Initialize Page
     updateModels();
     fetchHistory();
 </script>

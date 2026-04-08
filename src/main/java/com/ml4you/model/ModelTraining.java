@@ -20,6 +20,7 @@ public class ModelTraining {
 
     private Double accuracy;
     private Double loss;
+    private String userEmail;
 
     @Column(length = 5000)
     private String confusionMatrix;

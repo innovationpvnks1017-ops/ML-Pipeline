@@ -19,8 +19,7 @@ public class TrainingService {
     private final ModelTrainingRepository repo;
     private final RestTemplate restTemplate = new RestTemplate();
 
-    // Ensure this matches your active Ngrok URL
-    private final String COLAB_URL = "https://kacey-dacolleta-evelin.ngrok-free.dev";
+    private final String COLAB_URL = "http://127.0.0.1:5000";
 
     public List<Map<String, String>> analyzeCsv(String base64) {
         Map<String, String> body = Map.of("customDataset", base64);
@@ -28,21 +27,23 @@ public class TrainingService {
             Map<String, Object> response = restTemplate.postForObject(COLAB_URL + "/analyze-csv", body, Map.class);
             return (List<Map<String, String>>) response.get("columns");
         } catch (Exception e) {
-            throw new RuntimeException("Colab Analysis Failed. Verify Python script and Ngrok URL.");
+            throw new RuntimeException("Analysis Failed. Verify Python server.");
         }
     }
 
-    public ModelTraining train(Map<String, Object> payload) {
+    // 🔥 REWRITTEN: Now accepts userEmail to establish ownership
+    public ModelTraining train(Map<String, Object> payload, String userEmail) {
         payload.putIfAbsent("visualizations", List.of(
-                "confusion_matrix", "feature_importance", "correlation", "distribution", "regression_plot"
+                "confusion_matrix", "feature_importance", "correlation", "distribution", "regression_plot", "kmeans", "pca"
         ));
 
         ResponseEntity<Map> response = restTemplate.postForEntity(COLAB_URL + "/train", payload, Map.class);
         Map<String, Object> result = response.getBody();
 
-        if (result == null) throw new RuntimeException("Colab returned empty response.");
+        if (result == null) throw new RuntimeException("Python server returned empty response.");
 
         ModelTraining mt = new ModelTraining();
+        mt.setUserEmail(userEmail); // 🔥 Critical: Set the owner
         mt.setDatasetName((String) payload.get("datasetName"));
         mt.setAlgorithm((String) payload.get("algorithm"));
 
@@ -72,7 +73,13 @@ public class TrainingService {
         return Double.parseDouble(val.toString());
     }
 
-    public List<ModelTraining> history() {
+    // 🔥 REWRITTEN: User-specific history
+    public List<ModelTraining> getUserHistory(String email) {
+        return repo.findByUserEmail(email, Sort.by(Sort.Direction.DESC, "trainedAt"));
+    }
+
+    // 🔥 NEW: Admin global history
+    public List<ModelTraining> getAllHistory() {
         return repo.findAll(Sort.by(Sort.Direction.DESC, "trainedAt"));
     }
 }
