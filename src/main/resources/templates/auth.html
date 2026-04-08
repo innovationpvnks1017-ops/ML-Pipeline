@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ML4YOU | Gateway</title>
+  <style>
+    :root { --accent: #6366f1; --bg: #0f172a; --card: #1e293b; }
+    body { margin:0; font-family: 'Segoe UI', sans-serif; background: var(--bg); color:white; display:flex; justify-content:center; align-items:center; height:100vh; }
+    .auth-card { background: var(--card); padding: 40px; border-radius: 16px; width: 100%; max-width: 400px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); border: 1px solid #334155; }
+    h2 { margin-bottom: 20px; text-align: center; color: var(--accent); }
+    input { background: #0f172a; color:white; border:1px solid #475569; padding:12px; border-radius:8px; margin: 10px 0; width: 100%; box-sizing: border-box; outline: none; }
+    button { background: var(--accent); color:white; border:none; padding:12px; border-radius:8px; cursor:pointer; width: 100%; font-weight:600; margin-top: 15px; }
+    .toggle-ptr { text-align: center; margin-top: 20px; font-size: 0.9em; color: #94a3b8; cursor: pointer; }
+    .toggle-ptr span { color: var(--accent); font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<div class="auth-card">
+  <h2 id="title">Welcome Back</h2>
+  <div id="auth-form">
+    <input type="email" id="email" placeholder="Email Address">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="handleSubmit()" id="btn-text">Sign In</button>
+  </div>
+  <div class="toggle-ptr" onclick="toggleMode()">
+    <span id="toggle-msg">New here? Create an account</span>
+  </div>
+</div>
+
+<script>
+  let isLogin = true;
+  const API = "http://localhost:9092/api/auth";
+
+  function toggleMode() {
+      isLogin = !isLogin;
+      document.getElementById('title').innerText = isLogin ? "Welcome Back" : "Join Neural Pipeline";
+      document.getElementById('btn-text').innerText = isLogin ? "Sign In" : "Register Now";
+      document.getElementById('toggle-msg').innerText = isLogin ? "New here? Create an account" : "Already have an account? Login";
+  }
+
+  async function handleSubmit() {
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const path = isLogin ? "/login" : "/signup";
+
+      try {
+          const res = await fetch(API + path, {
+              method: 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({ email, password })
+          });
+
+          if(res.ok) {
+              const user = await res.json();
+              localStorage.setItem('user', JSON.stringify(user));
+              window.location.href = "/"; // Go to dashboard
+          } else {
+              const err = await res.text();
+              alert(err || "Authentication Failed");
+          }
+      } catch(e) { alert("Server Connection Failed"); }
+  }
+</script>
+</body>
+</html>
