@@ -9,15 +9,14 @@ import org.springframework.web.bind.annotation.GetMapping;
 @RequiredArgsConstructor
 public class ViewController {
 
-    private final TrainingService service;
-
-    // The logic: Let the browser decide based on localStorage
-    // If we want a hard redirect from the server, we would need Spring Security.
-    // For now, this serves the dashboard, and the dashboard checks for a user.
-
     @GetMapping("/")
-    public String home() {
-        return "dashboard";
+    public String landingPage() {
+        return "index"; // The new landing page
+    }
+
+    @GetMapping("/dashboard")
+    public String dashboardPage() {
+        return "dashboard"; // Your existing pipeline
     }
 
     @GetMapping("/login")

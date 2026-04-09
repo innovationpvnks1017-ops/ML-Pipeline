@@ -143,7 +143,7 @@
     function logout() { localStorage.clear(); window.location.href = "/login"; }
 
     // --- 2. GLOBAL STATE ---
-    const API = "http://localhost:9092/api";
+    const API = "http://192.168.157.1:9092/api";
     let mode = 'predefined', base64Csv = null, columnMetadata = [], currentTask = "classification";
 
     const MODEL_MAP = {
@@ -308,17 +308,29 @@
     }
 
     async function fetchHistory() {
-        try {
-            const res = await fetch(`${API}/history?email=${currentUser.email}&role=${currentUser.role}`);
-            const data = await res.json();
-            document.getElementById('history-container').innerHTML = data.map(item => `
+    try {
+        const res = await fetch(`${API}/history?email=${currentUser.email}&role=${currentUser.role}`);
+        const data = await res.json();
+
+        document.getElementById('history-container').innerHTML = data.map(item => {
+            // Format the date: "Apr 9, 4:15 PM"
+            const date = new Date(item.trainedAt);
+            const formattedDate = date.toLocaleDateString('en-US', {
+                month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+
+            return `
                 <div class="history-card" onclick='displayResults(${JSON.stringify(item)})'>
-                    <b>${item.datasetName}</b><br>
-                    <small>${item.algorithm} ${currentUser.role === 'ADMIN' ? '(' + (item.userEmail || 'System') + ')' : ''}</small>
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <b>${item.datasetName}</b>
+                        <span style="font-size:0.7em; color:var(--accent);">${formattedDate}</span>
+                    </div>
+                    <small style="color:#94a3b8;">${item.algorithm}</small>
                 </div>
-            `).join('');
-        } catch(e){ console.error("History fetch error:", e); }
-    }
+            `;
+        }).join('');
+    } catch(e){}
+}
 
     // Initialize Page
     updateModels();

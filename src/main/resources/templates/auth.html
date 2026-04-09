@@ -30,7 +30,7 @@
 
 <script>
   let isLogin = true;
-  const API = "http://localhost:9092/api/auth";
+  const API = "http://192.168.157.1:9092/api/auth";
 
   function toggleMode() {
       isLogin = !isLogin;
@@ -54,7 +54,7 @@
           if(res.ok) {
               const user = await res.json();
               localStorage.setItem('user', JSON.stringify(user));
-              window.location.href = "/"; // Go to dashboard
+              window.location.href = "/dashboard"; // Go to dashboard
           } else {
               const err = await res.text();
               alert(err || "Authentication Failed");
