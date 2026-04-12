@@ -29,7 +29,7 @@ public class TrainingController {
     }
 
     @GetMapping("/history")
-    public List<ModelTraining> history(@RequestParam String email, @RequestParam String role) {
+    public List<ModelTraining> history(@RequestParam String email, @RequestParam String role){
         // 🔥 Logic: If role is ADMIN, return everything. Otherwise, filter by email.
         if ("ADMIN".equalsIgnoreCase(role)) {
             return service.getAllHistory();
